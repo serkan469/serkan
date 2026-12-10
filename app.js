@@ -1,233 +1,238 @@
-/* app.js — Kelime Macerası uygulama mantığı.
-   Sekmeler: Kartlar, Test, Liste, Ekle. Tüm veriler db.js ile iPhone içinde saklanır. */
+/* app.js — Kelime Duvarı uygulama mantığı.
+   Duvar kâğıdı üretir, Fotoğraflar'a kaydettirir; ayarlar ve terimler db.js ile iPhone içinde saklanır. */
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => String(s).toLocaleLowerCase("tr");
-  const label = c => c === "YBS" ? "YBS TERİMİ" : c === "BEN" ? "BENİM TERİMİM" : "AĞ TERİMİ";
+  const slug = s => norm(s).replace(/[çğıöşü]/g, c => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" }[c])).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  const { W, H, THEMES, drawWallpaper } = window.Scenes;
 
   // ---------- durum ----------
   const builtIn = (window.TERMS || []).map(([cat, en, tr, ds]) => ({ id: (cat === "YBS" ? "y:" : "a:") + norm(en), cat, en, tr, ds, custom: false }));
-  let custom = [];          // kullanıcının eklediği terimler
-  let progress = {};        // id -> { status, fav, seen, right, wrong }
-  let meta = { idx: 0, cat: "", view: "cards", onlyLearn: false, right: 0, total: 0 };
-  let cat = "";
-  let pool = [];
-  let i = 0;
+  let custom = [];
+  let prog = {};                      // id -> { hidden, made }
+  let photoImg = null;                // seçili fotoğraf (ImageBitmap / Image)
+  const S = { view: "wall", cat: "", idx: 0, theme: 0, seed: 7, style: "cartoon", pos: 0.52, scale: 1, desc: true, dim: 0.15, clock: true, usePhoto: false };
 
   const all = () => builtIn.concat(custom);
-  const P = id => progress[id] || (progress[id] = { status: "", fav: false, seen: 0, right: 0, wrong: 0 });
-  const saveP = id => DB.set("progress", id, { ...P(id), updated: Date.now() });
-  const saveMeta = () => DB.set("meta", "state", meta);
+  const P = id => prog[id] || (prog[id] = { hidden: false, made: 0 });
+  const saveP = id => DB.set("progress", id, P(id));
+  let saveT; const saveS = () => { clearTimeout(saveT); saveT = setTimeout(() => DB.set("meta", "wall", S), 250); };
+  const pool = () => all().filter(t => (!S.cat || t.cat === S.cat) && !P(t.id).hidden);
+  const current = () => { const p = pool(); if (!p.length) return null; S.idx = ((S.idx % p.length) + p.length) % p.length; return p[S.idx]; };
 
-  function filtered() {
-    let list = all();
-    if (cat) list = list.filter(t => t.cat === cat);
-    return list;
+  // ---------- önizleme ----------
+  let raf = 0;
+  function render() {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const t = current();
+      drawWallpaper($("pv"), opts(t, S.theme, S.seed, true));
+      $("tname").innerHTML = t ? esc(t.en) + "<small>" + esc(t.tr) + " · " + (S.idx + 1) + "/" + pool().length + "</small>" : "Terim yok<small>Terimler sekmesinden aç ya da ekle</small>";
+    });
+  }
+  function opts(term, theme, seed, preview) {
+    return { term, themeIndex: theme, seed, photo: S.usePhoto ? photoImg : null, dim: S.dim, style: S.style, pos: S.pos, scale: S.scale, showDesc: S.desc, preview: preview && S.clock };
   }
 
-  // ---------- kartlar ----------
-  function buildPool() {
-    pool = filtered();
-    if (meta.onlyLearn) pool = pool.filter(t => P(t.id).status !== "known");
-    if (i >= pool.length) i = 0;
-  }
-
-  function showCard() {
-    buildPool();
-    const has = pool.length > 0;
-    $("fc").hidden = !has;
-    $("cardsEmpty").hidden = has;
-    document.querySelectorAll("#v-cards .row").forEach(r => r.hidden = !has);
-    if (!has) { $("cardsEmpty").textContent = meta.onlyLearn ? "Bu filtrede öğreneceğin terim kalmadı. Tebrikler!" : "Bu filtrede terim yok. Ekle sekmesinden terim ekleyebilirsin."; return; }
-    i = (i + pool.length) % pool.length;
-    const t = pool[i], p = P(t.id);
-    $("chip").textContent = label(t.cat); $("chip").className = "chip " + t.cat;
-    $("tr").className = "tr " + t.cat;
-    $("en").textContent = t.en; $("tr").textContent = t.tr; $("ds").textContent = t.ds || "";
-    $("n").textContent = (i + 1) + " / " + pool.length;
-    $("star").textContent = p.fav ? "★" : "☆";
-    $("star").setAttribute("aria-label", p.fav ? "Favorilerden çıkar" : "Favorilere ekle");
-    $("fc").classList.add("hid");
-    meta.idx = i; saveMeta();
-  }
-
-  async function markCard(status) {
-    if (!pool.length) return;
-    const t = pool[i], p = P(t.id);
-    p.status = status; p.seen++;
-    await saveP(t.id);
-    updateSub();
-    if (meta.onlyLearn && status === "known") { buildPool(); } else { i++; }
-    showCard();
-  }
-
-  // ---------- test ----------
-  let qAns = null, qDone = false;
-  function newQuestion() {
-    const list = filtered();
-    $("qstats").textContent = "Skor: " + meta.right + " / " + meta.total;
-    $("opts").innerHTML = ""; $("qnext").hidden = true; qDone = false;
-    if (list.length < 2) { $("qen").textContent = "Test için en az 2 terim gerekli."; $("qchip").textContent = ""; return; }
-    // öğrenilecekleri biraz daha sık sor
-    const weighted = list.flatMap(t => P(t.id).status === "known" ? [t] : [t, t, t]);
-    qAns = weighted[Math.floor(Math.random() * weighted.length)];
-    $("qchip").textContent = label(qAns.cat); $("qchip").className = "chip " + qAns.cat;
-    $("qen").textContent = qAns.en;
-    const others = all().filter(t => t.tr !== qAns.tr && (t.cat === qAns.cat || list.length < 4));
-    const opts = [qAns];
-    while (opts.length < 4 && others.length) opts.push(others.splice(Math.floor(Math.random() * others.length), 1)[0]);
-    opts.sort(() => Math.random() - 0.5);
-    for (const o of opts) {
+  // tema küçük resimleri
+  function buildThemes() {
+    const box = $("themes"); box.innerHTML = "";
+    const big = document.createElement("canvas");
+    THEMES.forEach((th, k) => {
       const b = document.createElement("button");
-      b.className = "opt"; b.textContent = o.tr;
-      b.onclick = async () => {
-        if (qDone) return; qDone = true;
-        const p = P(qAns.id); meta.total++;
-        if (o === qAns) { meta.right++; p.right++; b.classList.add("ok"); if (p.right >= 2 && !p.wrong) p.status = "known"; }
-        else {
-          p.wrong++; p.status = "learn"; b.classList.add("no");
-          [...$("opts").children].forEach(x => { if (x.textContent === qAns.tr) x.classList.add("ok"); });
-        }
-        await saveP(qAns.id); saveMeta(); updateSub();
-        $("qstats").textContent = "Skor: " + meta.right + " / " + meta.total;
-        $("qnext").hidden = false;
-      };
-      $("opts").appendChild(b);
-    }
+      b.setAttribute("aria-label", th.name + " manzarası"); b.dataset.t = k;
+      const c = document.createElement("canvas"); c.width = 118; c.height = 256;
+      drawWallpaper(big, { themeIndex: k, seed: 3 + k });
+      c.getContext("2d").drawImage(big, 0, 0, 118, 256);
+      b.appendChild(c);
+      b.onclick = () => { S.theme = k; S.usePhoto = false; S.seed = Math.floor(Math.random() * 1e6); syncControls(); render(); saveS(); };
+      box.appendChild(b);
+    });
   }
 
-  // ---------- liste ----------
+  function syncControls() {
+    document.querySelectorAll("#cats button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === S.cat)));
+    document.querySelectorAll("#styles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === S.style)));
+    document.querySelectorAll("#themes button").forEach(b => b.setAttribute("aria-pressed", String(!S.usePhoto && +b.dataset.t === S.theme)));
+    $("pos").value = S.pos; $("scale").value = S.scale; $("desc").checked = S.desc; $("dim").value = S.dim; $("clock").checked = S.clock;
+    $("photoDel").hidden = !photoImg; $("dimRow").hidden = !S.usePhoto;
+  }
+
+  // ---------- fotoğraf ----------
+  async function loadImage(blob) {
+    if (window.createImageBitmap) { try { return await createImageBitmap(blob); } catch (e) { /* aşağıdaki yola düş */ } }
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(blob); });
+  }
+  /** Fotoğrafı ekran boyutuna kırpar (hafıza dostu) ve JPEG olarak döndürür */
+  async function fitPhoto(file) {
+    const img = await loadImage(file);
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s;
+    c.getContext("2d").drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    return new Promise(res => c.toBlob(res, "image/jpeg", 0.92));
+  }
+  $("photoIn").onchange = async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    busy("Fotoğraf hazırlanıyor…");
+    try {
+      const blob = await fitPhoto(f);
+      photoImg = await loadImage(blob);
+      S.usePhoto = true; S.style = S.style === "cartoon" ? "glass" : S.style;
+      try { await DB.set("meta", "photo", blob); } catch (err) { toast("Fotoğraf bu oturumda kullanılabilir ama kaydedilemedi."); }
+      syncControls(); render(); saveS();
+    } catch (err) { toast("Bu fotoğraf açılamadı."); }
+    busy(false); e.target.value = "";
+  };
+  $("photoDel").onclick = async () => { photoImg = null; S.usePhoto = false; await DB.del("meta", "photo"); syncControls(); render(); saveS(); };
+
+  // ---------- üretim ve kaydetme ----------
+  const toBlob = c => new Promise(res => c.toBlob(res, "image/jpeg", 0.93));
+  async function makeFile(term, theme, seed) {
+    const c = document.createElement("canvas");
+    drawWallpaper(c, opts(term, theme, seed, false));
+    const blob = await toBlob(c);
+    c.width = c.height = 0;   // hafızayı bırak
+    return new File([blob], "kelime-" + slug(term.en) + ".jpg", { type: "image/jpeg" });
+  }
+
+  let pending = [];   // kaydedilmeyi bekleyen dosyalar
+  async function shareFiles(files) {
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); return "shared"; }
+      catch (err) { if (err && err.name === "AbortError") return "cancelled"; }
+    }
+    return "fallback";
+  }
+
+  function openSheet(files, title) {
+    pending = files;
+    $("sheetTitle").textContent = title;
+    const g = $("sheetGrid"); g.querySelectorAll("img").forEach(im => URL.revokeObjectURL(im.src)); g.innerHTML = "";
+    const canShare = navigator.canShare && navigator.canShare({ files });
+    const btn = document.createElement("button");
+    btn.className = "main big"; btn.style.gridColumn = "1 / -1";
+    btn.textContent = files.length > 1 ? "Hepsini Fotoğraflar'a kaydet (" + files.length + ")" : "Fotoğraflar'a kaydet";
+    btn.hidden = !canShare;
+    btn.onclick = async () => { const r = await shareFiles(pending); if (r === "shared") { toast("Kaydedildi. Kurulum sekmesindeki adımlarla kilit ekranına bağla."); closeSheet(); } };
+    g.appendChild(btn);
+    for (const f of files) { const im = document.createElement("img"); im.src = URL.createObjectURL(f); im.alt = f.name; g.appendChild(im); }
+    $("sheet").hidden = false;
+  }
+  function closeSheet() { $("sheet").hidden = true; $("sheetGrid").querySelectorAll("img").forEach(im => URL.revokeObjectURL(im.src)); $("sheetGrid").innerHTML = ""; pending = []; }
+  $("sheetClose").onclick = closeSheet;
+
+  $("saveOne").onclick = async () => {
+    const t = current(); if (!t) return;
+    const file = await makeFile(t, S.theme, S.seed);
+    P(t.id).made++; saveP(t.id);
+    const r = await shareFiles([file]);           // iPhone: Paylaş → "Resmi Kaydet"
+    if (r === "fallback") openSheet([file], "Duvar kâğıdın hazır");
+    else if (r === "shared") toast("Kaydedildi.");
+  };
+
+  document.querySelectorAll("[data-batch]").forEach(b => b.onclick = async () => {
+    const n = +b.dataset.batch;
+    const list = pool();
+    if (!list.length) { toast("Bu filtrede terim yok."); return; }
+    // Az üretilenler önce; eşitlerde şu anki terimden başlayarak sırayla
+    const order = list.map((t, k) => ({ t, k: (k - S.idx + list.length) % list.length })).sort((a, b) => P(a.t.id).made - P(b.t.id).made || a.k - b.k).slice(0, n);
+    const files = [];
+    busy("Duvar kâğıtları hazırlanıyor… 0/" + order.length);
+    try {
+      for (let k = 0; k < order.length; k++) {
+        const t = order[k].t;
+        files.push(await makeFile(t, (S.theme + k) % THEMES.length, S.seed + k * 7919));
+        P(t.id).made++; saveP(t.id);
+        $("busyMsg").textContent = "Duvar kâğıtları hazırlanıyor… " + (k + 1) + "/" + order.length;
+        await new Promise(r => setTimeout(r, 0));
+      }
+    } finally { busy(false); }
+    openSheet(files, files.length + " duvar kâğıdı hazır");
+  });
+
+  // ---------- terimler ----------
   let lf = "";
   function renderList() {
     const q = norm($("q").value.trim());
-    const rows = filtered().filter(t => {
+    const rows = all().filter(t => {
       const p = P(t.id);
-      if (lf === "learn" && p.status === "known") return false;
-      if (lf === "known" && p.status !== "known") return false;
-      if (lf === "fav" && !p.fav) return false;
+      if (lf === "on" && p.hidden) return false;
+      if (lf === "off" && !p.hidden) return false;
       return !q || norm(t.en + " " + t.tr + " " + (t.ds || "")).includes(q);
     });
-    $("lcount").textContent = rows.length + " terim";
+    $("lcount").textContent = rows.length + " terim · gizlenen terimler duvar kâğıdına gelmez";
     $("items").innerHTML = rows.map(t => {
       const p = P(t.id);
-      const mark = p.status === "known" ? '<span class="mark known">biliyorum</span>' : p.status === "learn" ? '<span class="mark learn">tekrar</span>' : "";
-      return '<div class="li"><div><b>' + esc(t.en) + " " + mark + '</b><i class="' + esc(t.cat) + '">' + esc(t.tr) + "</i><small>" + esc(t.ds) + "</small></div>" +
-        '<div class="acts"><button data-fav="' + esc(t.id) + '" aria-label="Favori">' + (p.fav ? "★" : "☆") + "</button>" +
+      return '<div class="li' + (p.hidden ? " off" : "") + '"><div><b>' + esc(t.en) + '</b><i class="' + esc(t.cat) + '">' + esc(t.tr) + "</i><small>" + esc(t.ds) + "</small></div>" +
+        '<div class="acts"><button class="' + (p.hidden ? "" : "on") + '" data-tog="' + esc(t.id) + '">' + (p.hidden ? "Gizli" : "Açık") + "</button>" +
         (t.custom ? '<button data-del="' + esc(t.id) + '">Sil</button>' : "") + "</div></div>";
     }).join("") || '<p class="empty">Eşleşen terim yok.</p>';
   }
   $("items").addEventListener("click", async e => {
-    const f = e.target.closest("[data-fav]"), d = e.target.closest("[data-del]");
-    if (f) { const p = P(f.dataset.fav); p.fav = !p.fav; await saveP(f.dataset.fav); renderList(); }
+    const tg = e.target.closest("[data-tog]"), d = e.target.closest("[data-del]");
+    if (tg) { const p = P(tg.dataset.tog); p.hidden = !p.hidden; await saveP(tg.dataset.tog); renderList(); }
     if (d) {
-      const id = d.dataset.del;
       if (d.dataset.sure !== "1") { d.dataset.sure = "1"; d.textContent = "Emin misin?"; return; }
+      const id = d.dataset.del;
       custom = custom.filter(t => t.id !== id);
-      await DB.del("custom", id); await DB.del("progress", id); delete progress[id];
-      updateSub(); renderList(); toast("Terim silindi.");
+      await DB.del("custom", id); await DB.del("progress", id); delete prog[id];
+      renderList(); toast("Terim silindi.");
     }
   });
-
-  // ---------- ekle ----------
+  $("q").oninput = renderList;
+  document.querySelectorAll("#lf button").forEach(b => b.onclick = () => {
+    lf = b.dataset.f; document.querySelectorAll("#lf button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderList();
+  });
   $("addForm").addEventListener("submit", async e => {
     e.preventDefault();
     const t = { id: "c:" + Date.now().toString(36), cat: $("fCat").value, en: $("fEn").value.trim(), tr: $("fTr").value.trim(), ds: $("fDs").value.trim(), custom: true, created: Date.now() };
     if (!t.en || !t.tr) return;
-    await DB.set("custom", t.id, t);
-    custom.push(t);
-    $("addForm").reset();
-    $("addMsg").textContent = "“" + t.en + "” kaydedildi. İnternet olmasa da kalıcıdır.";
-    updateSub();
+    await DB.set("custom", t.id, t); custom.push(t);
+    $("addForm").reset(); $("addMsg").textContent = "“" + t.en + "” eklendi."; renderList();
   });
 
-  // ---------- yedek ----------
-  $("exportBtn").onclick = async () => {
-    const text = JSON.stringify(await DB.exportAll());
-    $("backup").hidden = false; $("backup").value = text; $("importGo").hidden = true;
-    try { await navigator.clipboard.writeText(text); $("bkMsg").textContent = "Yedek kopyalandı. Notlar'a yapıştırıp saklayabilirsin."; }
-    catch (err) { $("backup").select(); $("bkMsg").textContent = "Metni seçtim, “Kopyala”ya dokun."; }
-  };
-  $("importBtn").onclick = () => { $("backup").hidden = false; $("backup").value = ""; $("importGo").hidden = false; $("backup").focus(); $("bkMsg").textContent = "Yedek metnini kutuya yapıştır."; };
-  $("importGo").onclick = async () => {
-    try {
-      await DB.importAll(JSON.parse($("backup").value));
-      await load(); $("bkMsg").textContent = "Yedek yüklendi."; $("importGo").hidden = true;
-    } catch (err) { $("bkMsg").textContent = "Yüklenemedi: " + err.message; }
-  };
-  $("resetBtn").onclick = async () => {
-    const b = $("resetBtn");
-    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Emin misin? Tekrar dokun"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "İlerlemeyi sıfırla"; }, 4000); return; }
-    await DB.clear("progress"); progress = {}; meta.right = 0; meta.total = 0; await saveMeta();
-    b.dataset.sure = ""; b.textContent = "İlerlemeyi sıfırla";
-    updateSub(); showCard(); toast("İlerleme sıfırlandı. Eklediğin terimler duruyor.");
-  };
-
   // ---------- genel ----------
-  function updateSub() {
-    const list = filtered();
-    const known = list.filter(t => P(t.id).status === "known").length;
-    $("sub").textContent = list.length + " terim · " + known + " biliyorum · " + (list.length - known) + " öğrenilecek";
-  }
-
   function setView(v) {
-    meta.view = v; saveMeta();
-    for (const s of ["cards", "quiz", "list", "add"]) $("v-" + s).hidden = s !== v;
+    S.view = v; saveS();
+    for (const s of ["wall", "terms", "help"]) $("v-" + s).hidden = s !== v;
     document.querySelectorAll("#tabs button").forEach(b => b.toggleAttribute("aria-current", b.dataset.v === v));
-    if (v === "cards") showCard();
-    if (v === "quiz") newQuestion();
-    if (v === "list") renderList();
+    if (v === "wall") render();
+    if (v === "terms") renderList();
     window.scrollTo(0, 0);
   }
-
-  function setCat(c) {
-    cat = c; meta.cat = c; i = 0; saveMeta();
-    document.querySelectorAll("#cats button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === c)));
-    updateSub(); setView(meta.view);
-  }
-
+  function busy(msg) { $("busy").hidden = !msg; if (msg) $("busyMsg").textContent = msg; }
   let toastTimer;
   function toast(msg, action) {
     $("toastMsg").textContent = msg; $("toast").hidden = false;
     $("toastBtn").hidden = !action; $("toastBtn").onclick = action || null;
     clearTimeout(toastTimer);
-    if (!action) toastTimer = setTimeout(() => { $("toast").hidden = true; }, 2800);
+    if (!action) toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3200);
   }
 
-  // olaylar
-  $("fc").addEventListener("click", e => { if (!e.target.closest("#star")) $("fc").classList.toggle("hid"); });
-  $("fc").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fc").classList.toggle("hid"); } });
-  $("star").onclick = async () => { const t = pool[i]; if (!t) return; const p = P(t.id); p.fav = !p.fav; await saveP(t.id); showCard(); $("fc").classList.remove("hid"); };
-  $("next").onclick = () => { i++; showCard(); };
-  $("prev").onclick = () => { i--; showCard(); };
-  $("rnd").onclick = () => { i = Math.floor(Math.random() * pool.length); showCard(); };
-  $("know").onclick = () => markCard("known");
-  $("again").onclick = () => markCard("learn");
-  $("onlyLearn").onchange = e => { meta.onlyLearn = e.target.checked; i = 0; saveMeta(); showCard(); };
-  $("qnext").onclick = newQuestion;
-  $("q").oninput = renderList;
-  document.querySelectorAll("#cats button").forEach(b => b.onclick = () => setCat(b.dataset.c));
-  document.querySelectorAll("#lf button").forEach(b => b.onclick = () => {
-    lf = b.dataset.f;
-    document.querySelectorAll("#lf button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-    renderList();
-  });
+  // kontroller
+  document.querySelectorAll("#cats button").forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.idx = 0; syncControls(); render(); saveS(); });
+  document.querySelectorAll("#styles button").forEach(b => b.onclick = () => { S.style = b.dataset.s; syncControls(); render(); saveS(); });
+  $("prev").onclick = () => { S.idx--; render(); saveS(); };
+  $("next").onclick = () => { S.idx++; render(); saveS(); };
+  $("rnd").onclick = () => { S.idx = Math.floor(Math.random() * Math.max(1, pool().length)); S.seed = Math.floor(Math.random() * 1e6); render(); saveS(); };
+  [["pos", "pos"], ["scale", "scale"], ["dim", "dim"]].forEach(([id, k]) => $(id).oninput = e => { S[k] = +e.target.value; render(); saveS(); });
+  $("desc").onchange = e => { S.desc = e.target.checked; render(); saveS(); };
+  $("clock").onchange = e => { S.clock = e.target.checked; render(); saveS(); };
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => setView(b.dataset.v));
-
-  // çevrimiçi / çevrimdışı göstergesi
   const net = () => { $("net").hidden = navigator.onLine; };
   window.addEventListener("online", net); window.addEventListener("offline", net); net();
 
   // ---------- açılış ----------
   async function load() {
-    progress = (await DB.all("progress")) || {};
+    try { await document.fonts.load('800 60px "Baloo"'); await document.fonts.load('500 30px "Baloo"'); } catch (e) {}
+    prog = (await DB.all("progress")) || {};
     custom = Object.values((await DB.all("custom")) || {}).sort((a, b) => a.created - b.created);
-    meta = Object.assign(meta, (await DB.get("meta", "state")) || {});
-    cat = meta.cat || ""; i = meta.idx || 0;
-    $("onlyLearn").checked = !!meta.onlyLearn;
-    document.querySelectorAll("#cats button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === cat)));
-    updateSub();
-    setView(meta.view || "cards");
+    Object.assign(S, (await DB.get("meta", "wall")) || {});
+    const blob = await DB.get("meta", "photo").catch(() => null);
+    if (blob instanceof Blob) { try { photoImg = await loadImage(blob); } catch (e) { photoImg = null; } }
+    if (!photoImg) S.usePhoto = false;
+    buildThemes(); syncControls(); setView(S.view || "wall");
   }
   load().then(() => DB.persist());
 

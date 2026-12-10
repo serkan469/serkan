@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kelime Macerası</title>
+<title>Kelime Duvarı</title>
 
 <!-- PWA: manifest ve renkler -->
 <link rel="manifest" href="manifest.json">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kelimeler">
+<meta name="apple-mobile-web-app-title" content="Kelime Duvarı">
 <meta name="format-detection" content="telephone=no">
 
 <!-- iPhone: ana ekran simgesi -->
@@ -34,108 +34,145 @@
 <body>
 <header class="top">
   <div class="title-row">
-    <h1>Kelime Macerası</h1>
+    <h1>Kelime Duvarı</h1>
     <span class="net" id="net" hidden>Çevrimdışı</span>
   </div>
-  <p class="sub" id="sub"></p>
-  <div class="seg" id="cats" role="radiogroup" aria-label="Kategori">
-    <button data-c="" aria-pressed="true">Hepsi</button>
-    <button data-c="AĞ">Ağ</button>
-    <button data-c="YBS">YBS</button>
-    <button data-c="BEN">Benim</button>
-  </div>
+  <p class="sub" id="sub">Terim kartlı kilit ekranı duvar kâğıtları</p>
 </header>
 
 <main>
-  <!-- KARTLAR -->
-  <section id="v-cards" class="view">
-    <label class="switch"><input type="checkbox" id="onlyLearn"> Sadece öğreneceklerim</label>
-    <div class="card hid" id="fc" role="button" tabindex="0" aria-label="Kartı çevir">
-      <span class="chip" id="chip"></span>
-      <button class="star" id="star" aria-label="Favorilere ekle">☆</button>
-      <span class="n" id="n"></span>
-      <div class="en" id="en"></div>
-      <div class="tr" id="tr"></div>
-      <div class="ds" id="ds"></div>
-      <div class="hint">Anlamı görmek için karta dokun</div>
+  <!-- DUVAR KÂĞIDI -->
+  <section id="v-wall" class="view">
+    <div class="phone">
+      <canvas id="pv" aria-label="Duvar kâğıdı önizlemesi"></canvas>
     </div>
-    <div class="row grow">
-      <button class="bad" id="again">Tekrar et</button>
-      <button class="good" id="know">Biliyorum</button>
+    <label class="switch center"><input type="checkbox" id="clock" checked> Saat önizlemesini göster</label>
+
+    <div class="box">
+      <h3>Terim</h3>
+      <div class="seg" id="cats" role="radiogroup" aria-label="Kategori">
+        <button data-c="" aria-pressed="true">Hepsi</button>
+        <button data-c="AĞ">Ağ</button>
+        <button data-c="YBS">YBS</button>
+        <button data-c="BEN">Benim</button>
+      </div>
+      <div class="row term-nav">
+        <button class="alt" id="prev" aria-label="Önceki terim">‹</button>
+        <div class="tname" id="tname"></div>
+        <button class="alt" id="next" aria-label="Sonraki terim">›</button>
+        <button class="alt" id="rnd" aria-label="Rastgele terim">🎲</button>
+      </div>
     </div>
-    <div class="row">
-      <button class="alt" id="prev">‹ Önceki</button>
-      <button class="alt" id="next">Sonraki ›</button>
-      <button class="alt" id="rnd">Karıştır</button>
+
+    <div class="box">
+      <h3>Arka plan</h3>
+      <div class="themes" id="themes"></div>
+      <div class="row">
+        <label class="btn alt file">📷 Kendi fotoğrafım<input type="file" id="photoIn" accept="image/*"></label>
+        <button class="alt" id="photoDel" hidden>Fotoğrafı kaldır</button>
+      </div>
+      <label class="rng" id="dimRow" hidden>Fotoğrafı karart <input type="range" id="dim" min="0" max="0.6" step="0.05" value="0.15"></label>
     </div>
-    <p class="empty" id="cardsEmpty" hidden>Bu filtrede terim yok.</p>
+
+    <div class="box">
+      <h3>Kart</h3>
+      <div class="seg" id="styles" role="radiogroup" aria-label="Kart stili">
+        <button data-s="cartoon" aria-pressed="true">Çizgi film</button>
+        <button data-s="glass">Cam</button>
+        <button data-s="plain">Sade</button>
+      </div>
+      <label class="rng">Konum (yukarı ↔ aşağı) <input type="range" id="pos" min="0.3" max="0.85" step="0.01" value="0.52"></label>
+      <label class="rng">Boyut <input type="range" id="scale" min="0.7" max="1.25" step="0.05" value="1"></label>
+      <label class="switch"><input type="checkbox" id="desc" checked> Açıklamayı göster</label>
+    </div>
+
+    <div class="actions">
+      <button class="main big" id="saveOne">Bu duvar kâğıdını kaydet</button>
+      <div class="row grow">
+        <button class="alt" data-batch="10">10 tane üret</button>
+        <button class="alt" data-batch="20">20 tane</button>
+        <button class="alt" data-batch="30">30 tane</button>
+      </div>
+      <p class="muted small">Toplu üretimde her duvar kâğıdına farklı bir terim gelir; manzara seçiliyse temalar da sırayla değişir. Daha önce üretilen terimler sona bırakılır.</p>
+    </div>
   </section>
 
-  <!-- TEST -->
-  <section id="v-quiz" class="view" hidden>
-    <div class="stats" id="qstats"></div>
-    <div class="card small">
-      <span class="chip" id="qchip"></span>
-      <div class="en" id="qen"></div>
-      <div class="hint">Türkçe anlamı hangisi?</div>
-    </div>
-    <div id="opts"></div>
-    <button class="main" id="qnext" hidden>Sonraki soru ›</button>
-  </section>
-
-  <!-- LİSTE -->
-  <section id="v-list" class="view" hidden>
+  <!-- TERİMLER -->
+  <section id="v-terms" class="view" hidden>
     <input type="search" id="q" placeholder="Ara: router, ERP, ağ geçidi…" aria-label="Terim ara" autocomplete="off">
     <div class="seg small" id="lf">
       <button data-f="" aria-pressed="true">Tümü</button>
-      <button data-f="learn">Öğrenilecek</button>
-      <button data-f="known">Bildiklerim</button>
-      <button data-f="fav">Favoriler</button>
+      <button data-f="on">Duvarda gösterilecek</button>
+      <button data-f="off">Gizlenen</button>
     </div>
     <p class="count" id="lcount"></p>
     <div id="items"></div>
-  </section>
 
-  <!-- EKLE -->
-  <section id="v-add" class="view" hidden>
     <h2>Kendi terimini ekle</h2>
     <form id="addForm" class="box" autocomplete="off">
-      <label>İngilizce<input id="fEn" required maxlength="80" placeholder="örn. Bandwidth"></label>
-      <label>Türkçe anlamı<input id="fTr" required maxlength="80" placeholder="örn. Bant genişliği"></label>
-      <label>Açıklama (isteğe bağlı)<textarea id="fDs" maxlength="200" rows="3" placeholder="Kısa bir açıklama"></textarea></label>
+      <label>İngilizce<input id="fEn" required maxlength="60" placeholder="örn. Bandwidth"></label>
+      <label>Türkçe anlamı<input id="fTr" required maxlength="60" placeholder="örn. Bant genişliği"></label>
+      <label>Açıklama (isteğe bağlı)<textarea id="fDs" maxlength="120" rows="2" placeholder="Kısa bir açıklama"></textarea></label>
       <label>Kategori
         <select id="fCat"><option value="BEN">Benim</option><option value="AĞ">Ağ</option><option value="YBS">YBS</option></select>
       </label>
       <button class="main" type="submit">Kaydet</button>
       <p class="ok" id="addMsg" role="status"></p>
     </form>
+  </section>
 
-    <h2>Yedek</h2>
+  <!-- KURULUM -->
+  <section id="v-help" class="view" hidden>
+    <h2>Kilit ekranı kendiliğinden değişsin</h2>
     <div class="box">
-      <p class="muted">İlerlemen ve eklediğin terimler bu iPhone'da saklanır. Yine de ara sıra yedek almak iyi olur.</p>
-      <div class="row">
-        <button class="alt" id="exportBtn">Yedeği kopyala</button>
-        <button class="alt" id="importBtn">Yedeği geri yükle</button>
-      </div>
-      <textarea id="backup" rows="4" placeholder="Yedek metni burada görünür ya da buraya yapıştırırsın" hidden></textarea>
-      <button class="main" id="importGo" hidden>Bu yedeği yükle</button>
-      <p class="ok" id="bkMsg" role="status"></p>
-      <button class="danger" id="resetBtn">İlerlemeyi sıfırla</button>
+      <ol class="steps">
+        <li><b>Duvar Kâğıdı</b> sekmesinde <b>20 tane üret</b> → açılan pencerede <b>“20 Görüntüyü Kaydet”</b>.</li>
+        <li><b>Fotoğraflar</b> → <b>Albümler</b> → <b>+</b> → <b>Yeni Albüm</b>: adı <b>Kelimeler</b>. Az önce kaydettiğin resimleri seç → <b>Albüme Ekle</b> → Kelimeler.</li>
+        <li><b>Kestirmeler</b> uygulaması → alttan <b>Otomasyon</b> → <b>+</b> → <b>Günün Saati</b> → örn. 08:00, Her Gün → <b>Hemen Çalıştır</b> → <b>İleri</b>.</li>
+        <li><b>Yeni Boş Otomasyon</b> → eylem ekle: <b>Fotoğrafları Bul</b> → <i>Filtre Ekle</i> → <b>Albüm</b> <i>şudur</i> <b>Kelimeler</b>.</li>
+        <li>Eylem ekle: <b>Listeden Öğe Al</b> → <b>İlk Öğe</b>’ye dokunup <b>Rastgele Öğe</b> yap.</li>
+        <li>Eylem ekle: <b>Duvar Kâğıdı Fotoğrafını Ayarla</b> → <b>Kilit Ekranı</b>. Oka dokunup <i>Önizlemeyi Göster</i> ve <i>Konuyu Kırp</i>'ı kapat.</li>
+        <li>Daha sık değişsin istersen 3–6. adımları 12:00, 16:00, 20:00 gibi saatler için tekrarla.</li>
+      </ol>
+      <p class="muted small">İlk çalışmada iOS fotoğraflara ve duvar kâğıdına erişim izni sorar; <b>İzin Ver</b> de. İstersen otomasyonu hemen denemek için otomasyona dokunup ▶ ile çalıştır.</p>
+    </div>
+
+    <h2>Tek seferlik kullanmak istersen</h2>
+    <div class="box">
+      <p>Kaydettiğin resmi Fotoğraflar'da aç → <b>Paylaş</b> → <b>Duvar Kâğıdı Olarak Kullan</b>. Kartı saatin arkasında kalmayacak şekilde ayarladıysan derinlik efektini kapat.</p>
+    </div>
+
+    <h2>İpuçları</h2>
+    <div class="box">
+      <ul class="tips">
+        <li>Önizlemedeki saat iPhone'unkine benzer bir yerleşimdir. Kart saatin üstüne biniyorsa <b>Konum</b> ayarıyla aşağı al.</li>
+        <li>Kendi fotoğrafını seçersen bu iPhone'da saklanır; uygulamayı her açışında hazır olur.</li>
+        <li>Bildiğin terimleri <b>Terimler</b> sekmesinde gizleyebilirsin; toplu üretimde gelmezler.</li>
+        <li>Bütün ayarlar ve eklediğin terimler internet olmadan da kaydedilir.</li>
+      </ul>
     </div>
   </section>
 </main>
 
 <nav class="tabs" id="tabs" aria-label="Bölümler">
-  <button data-v="cards" aria-current="page"><span class="ti">🃏</span>Kartlar</button>
-  <button data-v="quiz"><span class="ti">✏️</span>Test</button>
-  <button data-v="list"><span class="ti">📚</span>Liste</button>
-  <button data-v="add"><span class="ti">➕</span>Ekle</button>
+  <button data-v="wall" aria-current="page"><span class="ti">🖼️</span>Duvar Kâğıdı</button>
+  <button data-v="terms"><span class="ti">📚</span>Terimler</button>
+  <button data-v="help"><span class="ti">⚙️</span>Kurulum</button>
 </nav>
 
+<!-- Paylaşım desteklenmezse resimler burada gösterilir: uzun bas → Fotoğraflara Ekle -->
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Kaydedilecek resimler">
+  <div class="sheet-head"><b id="sheetTitle">Resimler</b><button id="sheetClose">Kapat</button></div>
+  <p class="muted small">Her resme uzun bas → <b>“Fotoğraflara Ekle”</b>.</p>
+  <div class="sheet-grid" id="sheetGrid"></div>
+</div>
+
+<div class="busy" id="busy" hidden><div><div class="spin"></div><p id="busyMsg">Hazırlanıyor…</p></div></div>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" hidden>Yenile</button></div>
 
 <script src="data/terms.js"></script>
 <script src="db.js"></script>
+<script src="scenes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

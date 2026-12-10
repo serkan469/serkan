@@ -4,7 +4,7 @@
 
    GÜNCELLEME: Bir dosyayı değiştirdiğinde CACHE_VERSION değerini artır (v1 -> v2).
    Uygulama açıldığında "Yeni sürüm hazır" der; "Yenile"ye dokununca yeni sürüm gelir. */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_NAME = "kelime-macerasi-" + CACHE_VERSION;
 
 const FILES = [
@@ -13,6 +13,8 @@ const FILES = [
   "./styles.css",
   "./app.js",
   "./db.js",
+  "./scenes.js",
+  "./fonts/Baloo2.ttf",
   "./data/terms.js",
   "./manifest.json",
   "./icons/apple-touch-icon.png",

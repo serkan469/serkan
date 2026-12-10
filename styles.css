@@ -1,5 +1,7 @@
-/* Kelime Macerası — çizgi film macera diyarı teması
-   Yazı tipi: iPhone'un kendi yuvarlak sistem yazısı (ui-rounded). Dışarıdan font indirilmez. */
+/* Kelime Duvarı — çizgi film macera diyarı teması
+   Arayüz yazısı: iPhone'un kendi yuvarlak sistem yazısı (ui-rounded).
+   Duvar kâğıdındaki kart yazısı: uygulamayla gelen fonts/Baloo2.ttf (internetten indirilmez). */
+@font-face { font-family: "Baloo"; src: url("fonts/Baloo2.ttf") format("truetype"); font-weight: 400 800; font-display: block; }
 :root {
   --o: #2b2642;          /* kontur */
   --sky1: #5cbeff;
@@ -104,7 +106,7 @@ input[type=search] { min-height: 46px; border-radius: 23px; margin: 10px 0; }
 .empty { text-align: center; font-weight: 700; }
 
 /* Alt sekme çubuğu */
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 10px calc(var(--safe-b) + 8px); background: var(--cream); border-top: 3px solid var(--o); z-index: 5; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px calc(var(--safe-b) + 8px); background: var(--cream); border-top: 3px solid var(--o); z-index: 5; }
 .tabs button { box-shadow: none; border: 0; background: none; min-height: 52px; padding: 0; font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px; }
 .tabs button[aria-current="page"] { background: var(--y); border: 2px solid var(--o); }
 .ti { font-size: 22px; line-height: 1; margin-bottom: 2px; }
@@ -116,3 +118,45 @@ input[type=search] { min-height: 46px; border-radius: 23px; margin: 10px 0; }
 
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: no-preference) { .card { transition: transform .12s; } .card:active { transform: rotate(-1deg) scale(.985); } }
+
+/* ---------- Duvar kâğıdı ekranı ---------- */
+h3 { margin: 0 0 10px; font-size: 18px; }
+.box + .box, .box { margin-bottom: 14px; }
+.phone { width: min(62vw, 260px); aspect-ratio: 1179 / 2556; margin: 6px auto 10px; border: 5px solid var(--o); border-radius: 38px; overflow: hidden; box-shadow: 7px 7px 0 var(--o); background: #222; }
+.phone canvas { width: 100%; height: 100%; display: block; }
+.center { justify-content: center; margin-bottom: 14px; }
+.term-nav { align-items: center; flex-wrap: nowrap; margin: 12px 0 0; }
+.term-nav button { flex: none; width: 48px; padding: 0; font-size: 20px; }
+.tname { flex: 1; text-align: center; font-weight: 800; line-height: 1.2; }
+.tname small { display: block; font-weight: 600; color: var(--muted); }
+.themes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.themes button { padding: 0; min-height: 0; aspect-ratio: 1 / 1.6; border-radius: 12px; overflow: hidden; box-shadow: 2px 2px 0 var(--o); }
+.themes button canvas { width: 100%; height: 100%; display: block; }
+.themes button[aria-pressed="true"] { outline: 4px solid var(--y); outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 3px solid var(--o); background: #fff; font-weight: 700; box-shadow: 3px 3px 0 var(--o); cursor: pointer; }
+.file { position: relative; overflow: hidden; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.rng { display: block; font-weight: 700; margin: 12px 0 6px; }
+.rng input { display: block; width: 100%; padding: 0; border: 0; background: none; accent-color: var(--o); height: 32px; }
+.actions { margin-top: 6px; }
+button.big { width: 100%; min-height: 56px; font-size: 19px; margin-bottom: 12px; }
+.small { font-size: 14px; }
+.steps { padding-left: 22px; margin: 0; }
+.steps li { margin-bottom: 10px; }
+.tips { padding-left: 20px; margin: 0; }
+.tips li { margin-bottom: 8px; }
+.li.off { opacity: .55; }
+.li .acts button.on { background: #9be07a; }
+
+/* Resim sayfası (paylaşım yoksa) */
+.sheet { position: fixed; inset: 0; z-index: 20; background: var(--cream); padding: calc(var(--safe-t) + 12px) 16px calc(var(--safe-b) + 16px); overflow-y: auto; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 20px; }
+.sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sheet-grid img { width: 100%; border-radius: 16px; border: 3px solid var(--o); display: block; -webkit-touch-callout: default; }
+
+/* Yükleniyor */
+.busy { position: fixed; inset: 0; z-index: 30; background: rgba(20, 18, 40, .55); display: grid; place-items: center; }
+.busy > div { background: var(--cream); border: 4px solid var(--o); border-radius: 24px; padding: 22px 28px; text-align: center; font-weight: 700; min-width: 220px; }
+.busy p { margin: 10px 0 0; }
+.spin { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; border: 5px solid #ddd; border-top-color: var(--o); animation: sp 0.8s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }

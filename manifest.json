@@ -1,7 +1,7 @@
 {
-  "name": "Kelime Macerası",
-  "short_name": "Kelimeler",
-  "description": "Bilgisayar ağları ve YBS terimlerini İngilizce–Türkçe çalışma uygulaması. İnternetsiz çalışır.",
+  "name": "Kelime Duvarı",
+  "short_name": "Kelime Duvarı",
+  "description": "Ağ ve YBS terimlerini kilit ekranı duvar kâğıdı olarak üreten uygulama. İnternetsiz çalışır.",
   "lang": "tr",
   "id": "./",
   "start_url": "./index.html",

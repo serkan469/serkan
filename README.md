@@ -1,30 +1,30 @@
-# Kelime Macerası (PWA)
+# Kelime Duvarı (PWA)
 
-Bilgisayar ağları ve YBS terimlerini **İngilizce → Türkçe** çalışmak için iPhone uygulaması.
+Bilgisayar ağları ve YBS terimlerini **kilit ekranında** gösteren duvar kâğıdı üreticisi.
+Uygulama içinde çalışmak yerine, her terim için bir **kilit ekranı duvar kâğıdı** üretir; Kestirmeler otomasyonu bunları gün içinde değiştirir.
 İlk açılıştan sonra **tamamen internetsiz** çalışır. App Store gerekmez.
 
 - 223 hazır terim (136 ağ, 87 YBS) + kendi eklediğin terimler
-- **Kartlar:** dokun, anlamı açılsın. “Biliyorum / Tekrar et” ile işaretle, ★ ile favoriye ekle
-- **Test:** 4 şıklı. Tekrar etmen gereken terimleri daha sık sorar
-- **Liste:** arama ve Öğrenilecek / Bildiklerim / Favoriler filtreleri
-- **Ekle:** kendi terimin, yedek alma ve yedekten geri yükleme
-- Bütün ilerleme iPhone içinde (IndexedDB) saklanır; uygulama kapanıp açılınca korunur
+- **Duvar Kâğıdı:** 6 çizgi film manzarası ya da kendi fotoğrafın; kart stili (Çizgi film / Cam / Sade), konum, boyut, açıklama
+- Tek tek kaydet ya da **10 / 20 / 30 tane** birden üret → Fotoğraflar'a kaydet
+- **Terimler:** arama, Açık/Gizli (gizlenen terim toplu üretime girmez), kendi terimini ekleme
+- **Kurulum:** "Kelimeler" albümü + Kestirmeler otomasyonu adımları
+- iOS, uygulamaların duvar kâğıdını doğrudan değiştirmesine izin vermez; bu yüzden değişimi Kestirmeler yapar
 
-## Dosyalar ve görevleri
+## Dosyalar
 
 | Dosya | Ne işe yarar |
 |---|---|
-| `index.html` | Uygulamanın tek sayfası. iPhone ayarlarını (tam ekran, durum çubuğu, ana ekran simgesi, açılış ekranları) içerir; dört sekmenin HTML'i buradadır. |
-| `styles.css` | Görünüm: çizgi film teması, iPhone çentik/alt çubuk boşlukları (`safe-area`), alt sekme çubuğu. Yazı tipi iPhone'un kendi yuvarlak yazısıdır; dışarıdan font indirilmez. |
-| `app.js` | Uygulama mantığı: kartlar, test, liste, terim ekleme, yedek, sekme geçişleri, çevrimdışı göstergesi ve service worker kaydı. |
-| `db.js` | Veri saklama katmanı. IndexedDB'de üç depo kullanır: `progress` (biliyorum/tekrar/favori/doğru-yanlış), `custom` (eklediğin terimler), `meta` (son kart, seçili sekme, test skoru). IndexedDB açılamazsa localStorage'a geçer. iOS'tan verileri kalıcı tutmasını da ister (`navigator.storage.persist`). |
-| `data/terms.js` | Hazır terim listesi: `[kategori, İngilizce, Türkçe, açıklama]`. Yeni satır ekleyerek listeyi büyütebilirsin. |
-| `service-worker.js` | İnternetsiz çalışmanın kalbi. İlk açılışta bütün dosyaları iPhone'a kaydeder, sonra her isteğe önce bu kayıttan cevap verir. Sürüm değişince eski kaydı siler. |
-| `manifest.json` | PWA kimliği: ad, kısa ad, simgeler, renkler, `display: standalone` (tarayıcı çubuğu olmadan açılma). |
-| `icons/` | `apple-touch-icon.png` (iPhone ana ekran simgesi, 180 px), `icon-192/512.png` (manifest simgeleri), `icon-maskable-512.png`, `splash-*.png` (farklı iPhone boyutları için açılış ekranları; iPhone 15 için `splash-1179x2556.png`). |
-| `tools/make_icons.py` | Simgeleri ve açılış ekranlarını yeniden üreten betik (Python + Pillow). Sadece tasarımı değiştirmek istersen gerekir. |
-| `tools/Baloo2.ttf` | Simge üretirken kullanılan yazı tipi (SIL Open Font License). Uygulamanın kendisi bunu yüklemez. |
-| `.nojekyll` | GitHub Pages'in dosyaları olduğu gibi yayınlaması için boş dosya. |
+| `index.html` | Tek sayfa: Duvar Kâğıdı, Terimler, Kurulum sekmeleri ve iPhone ana ekran ayarları. |
+| `styles.css` | Görünüm, safe-area boşlukları, alt sekme çubuğu. |
+| `scenes.js` | Duvar kâğıdını 1179×2556 (iPhone 15) canvas'a çizer: manzara/fotoğraf + terim kartı. |
+| `app.js` | Ayarlar, toplu üretim, paylaşma/kaydetme, terim listesi, service worker kaydı. |
+| `db.js` | IndexedDB (yoksa localStorage): ayarlar, fotoğraf, kendi terimlerin, hangi terimden kaç kez üretildiği. |
+| `data/terms.js` | Hazır terimler: `[kategori, İngilizce, Türkçe, açıklama]`. |
+| `fonts/Baloo2.ttf` | Kart yazı tipi (SIL OFL), yerel dosya. |
+| `service-worker.js` | Bütün dosyaları önbelleğe alır; internetsiz açılış. |
+| `manifest.json`, `icons/` | PWA kimliği, simgeler ve açılış ekranları. |
+| `tools/make_icons.py` | Simgeleri yeniden üreten betik (Python + Pillow). |
 
 ## Bilgisayarda deneme (Windows 11 + VS Code)
 
