@@ -1,21 +1,21 @@
-# Kelime Duvarı (PWA)
+# Kelime Kartları (PWA)
 
-Bilgisayar ağları ve YBS terimlerini **kilit ekranında** gösteren duvar kâğıdı üreticisi.
-Uygulama içinde çalışmak yerine, her terim için bir **kilit ekranı duvar kâğıdı** üretir; Kestirmeler otomasyonu bunları gün içinde değiştirir.
+Bilgisayar ağları ve YBS terimlerini **kilit ekranında ve ana ekranda widget olarak** gösterir. Duvar kâğıdın değişmez.
 İlk açılıştan sonra **tamamen internetsiz** çalışır. App Store gerekmez.
 
-- 223 hazır terim (136 ağ, 87 YBS) + kendi eklediğin terimler
-- **Duvar Kâğıdı:** 6 çizgi film manzarası ya da kendi fotoğrafın; kart stili (Çizgi film / Cam / Sade), konum, boyut, açıklama
-- Tek tek kaydet ya da **10 / 20 / 30 tane** birden üret → Fotoğraflar'a kaydet
-- **Terimler:** arama, Açık/Gizli (gizlenen terim toplu üretime girmez), kendi terimini ekleme
-- **Kurulum:** "Kelimeler" albümü + Kestirmeler otomasyonu adımları
-- iOS, uygulamaların duvar kâğıdını doğrudan değiştirmesine izin vermez; bu yüzden değişimi Kestirmeler yapar
+iOS'ta web uygulamaları (PWA) widget oluşturamaz. Bu yüzden widget'ı ücretsiz **Scriptable** uygulaması gösterir:
+bu uygulama, terim listenden (kendi eklediğin terimler dahil, gizlediklerin hariç) widget kodunu hazırlar, sen kopyalayıp Scriptable'a yapıştırırsın.
+
+- **Widget:** kilit ekranı ve ana ekran önizlemesi, değişim sıklığı (15 dk – 3 saat), "Widget kodunu kopyala", kurulum adımları
+- **Terimler:** 223 hazır terim (136 ağ, 87 YBS), arama, Açık/Gizli, kendi terimini ekleme
+- **Duvar Kâğıdı (isteğe bağlı):** terim kartlı duvar kâğıdı üretme
 
 ## Dosyalar
 
 | Dosya | Ne işe yarar |
 |---|---|
-| `index.html` | Tek sayfa: Duvar Kâğıdı, Terimler, Kurulum sekmeleri ve iPhone ana ekran ayarları. |
+| `data/widget.js` | Scriptable widget kodunun şablonu; uygulama terimleri ve sıklığı içine yerleştirir. |
+| `index.html` | Tek sayfa: Widget, Terimler, Duvar Kâğıdı sekmeleri ve iPhone ana ekran ayarları. |
 | `styles.css` | Görünüm, safe-area boşlukları, alt sekme çubuğu. |
 | `scenes.js` | Duvar kâğıdını 1179×2556 (iPhone 15) canvas'a çizer: manzara/fotoğraf + terim kartı. |
 | `app.js` | Ayarlar, toplu üretim, paylaşma/kaydetme, terim listesi, service worker kaydı. |

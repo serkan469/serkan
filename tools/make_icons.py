@@ -66,8 +66,8 @@ def splash(w, h):
     m = Image.new("L", ic.size, 0)
     ImageDraw.Draw(m).rounded_rectangle((0, 0, ic.width - 1, ic.height - 1), int(ic.width * 0.225), fill=255)
     im.paste(ic, ((w - ic.width) // 2, int(h * 0.33)), m)
-    d.text((w / 2, h * 0.33 + ic.height + w * 0.1), "Kelime Duvarı", font=font(int(w * 0.085), 800), fill=INK, anchor="mm")
-    d.text((w / 2, h * 0.33 + ic.height + w * 0.19), "Kilit ekranında terimler", font=font(int(w * 0.045), 600), fill=(61, 74, 106), anchor="mm")
+    d.text((w / 2, h * 0.33 + ic.height + w * 0.1), "Kelime Kartları", font=font(int(w * 0.085), 800), fill=INK, anchor="mm")
+    d.text((w / 2, h * 0.33 + ic.height + w * 0.19), "Kilit ekranında terim kartları", font=font(int(w * 0.045), 600), fill=(61, 74, 106), anchor="mm")
     return im
 
 

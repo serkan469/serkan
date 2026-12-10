@@ -1,5 +1,7 @@
-/* app.js — Kelime Duvarı uygulama mantığı.
-   Duvar kâğıdı üretir, Fotoğraflar'a kaydettirir; ayarlar ve terimler db.js ile iPhone içinde saklanır. */
+/* app.js — Kelime Kartları uygulama mantığı.
+   Widget: terim listesinden Scriptable widget kodu hazırlar (iPhone'da widget'ı Scriptable gösterir).
+   Duvar kâğıdı (isteğe bağlı): terim kartlı duvar kâğıdı üretir.
+   Ayarlar ve terimler db.js ile iPhone içinde saklanır. */
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -12,7 +14,7 @@
   let custom = [];
   let prog = {};                      // id -> { hidden, made }
   let photoImg = null;                // seçili fotoğraf (ImageBitmap / Image)
-  const S = { view: "wall", cat: "", idx: 0, theme: 0, seed: 7, style: "cartoon", pos: 0.52, scale: 1, desc: true, dim: 0.15, clock: true, usePhoto: false };
+  const S = { view: "widget", slot: 30, wg: 0, cat: "", idx: 0, theme: 0, seed: 7, style: "cartoon", pos: 0.52, scale: 1, desc: true, dim: 0.15, clock: true, usePhoto: false };
 
   const all = () => builtIn.concat(custom);
   const P = id => prog[id] || (prog[id] = { hidden: false, made: 0 });
@@ -192,12 +194,64 @@
     $("addForm").reset(); $("addMsg").textContent = "“" + t.en + "” eklendi."; renderList();
   });
 
+  // ---------- widget ----------
+  const visible = () => all().filter(t => !P(t.id).hidden);
+  const chipText = c => c === "YBS" ? "YBS TERİMİ" : c === "AĞ" ? "AĞ TERİMİ" : "BENİM TERİMİM";
+  function buildScript() {
+    const rows = visible().map(t => JSON.stringify([t.cat, t.en, t.tr, t.ds || ""]));
+    return window.WIDGET_TEMPLATE.split("__TERMS__").join("[\n  " + rows.join(",\n  ") + "\n]")
+      .split("__SLOT__").join(String(S.slot || 30));
+  }
+  function renderWidget() {
+    const v = visible();
+    const now = new Date();
+    $("wgTime").textContent = now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    $("wgDate").textContent = now.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+    $("wgSlot").value = String(S.slot || 30);
+    $("wgCount").textContent = v.length + " terim widget'a girecek (gizlediğin terimler girmez).";
+    if (!v.length) return;
+    const t = v[((S.wg % v.length) + v.length) % v.length];
+    const th = THEMES[S.wg % THEMES.length];
+    $("wgRA").textContent = t.en + " · " + t.tr;
+    $("wgRB").textContent = t.ds || "";
+    $("wgMed").style.background = "linear-gradient(180deg," + th.sky[0] + "," + th.sky[1] + " 45%," + th.sky[2] + " 60%," + th.hills[0] + " 61%," + th.hills[1] + " 80%," + th.hills[2] + " 81%)";
+    $("wgMed").style.setProperty("--ink", th.ink);
+    $("wgChip").textContent = chipText(t.cat); $("wgChip").className = "wg-chip " + t.cat;
+    $("wgEn").textContent = t.en; $("wgTr").textContent = t.tr; $("wgTr").className = t.cat;
+    $("wgDs").textContent = t.ds || "";
+  }
+  async function copyText(txt) {
+    try { await navigator.clipboard.writeText(txt); return true; } catch (e) {}
+    const ta = document.createElement("textarea");
+    ta.value = txt; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, txt.length);
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove(); return ok;
+  }
+  $("wgNext").onclick = () => { S.wg++; renderWidget(); saveS(); };
+  $("wgSlot").onchange = e => { S.slot = +e.target.value; saveS(); };
+  $("wgCopy").onclick = async () => {
+    const ok = await copyText(buildScript());
+    toast(ok ? "Kopyalandı. Şimdi Scriptable'da + → Yapıştır." : "Kopyalanamadı; “Dosya olarak paylaş”ı dene.");
+  };
+  $("wgShare").onclick = async () => {
+    const file = new File([buildScript()], "Kelime Kartları.js", { type: "text/plain" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  $("toHelp").onclick = () => setView("help");
+  setInterval(() => { if (S.view === "widget") renderWidget(); }, 30000);
+
   // ---------- genel ----------
   function setView(v) {
     S.view = v; saveS();
-    for (const s of ["wall", "terms", "help"]) $("v-" + s).hidden = s !== v;
+    for (const s of ["widget", "wall", "terms", "help"]) $("v-" + s).hidden = s !== v;
     document.querySelectorAll("#tabs button").forEach(b => b.toggleAttribute("aria-current", b.dataset.v === v));
     if (v === "wall") render();
+    if (v === "widget") renderWidget();
     if (v === "terms") renderList();
     window.scrollTo(0, 0);
   }
@@ -229,10 +283,11 @@
     prog = (await DB.all("progress")) || {};
     custom = Object.values((await DB.all("custom")) || {}).sort((a, b) => a.created - b.created);
     Object.assign(S, (await DB.get("meta", "wall")) || {});
+    if (!S.v3) { S.view = "widget"; S.v3 = true; }   // sürüm 3: açılış sekmesi Widget
     const blob = await DB.get("meta", "photo").catch(() => null);
     if (blob instanceof Blob) { try { photoImg = await loadImage(blob); } catch (e) { photoImg = null; } }
     if (!photoImg) S.usePhoto = false;
-    buildThemes(); syncControls(); setView(S.view || "wall");
+    buildThemes(); syncControls(); setView(S.view || "widget");
   }
   load().then(() => DB.persist());
 

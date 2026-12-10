@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kelime Duvarı</title>
+<title>Kelime Kartları</title>
 
 <!-- PWA: manifest ve renkler -->
 <link rel="manifest" href="manifest.json">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kelime Duvarı">
+<meta name="apple-mobile-web-app-title" content="Kelime Kartları">
 <meta name="format-detection" content="telephone=no">
 
 <!-- iPhone: ana ekran simgesi -->
@@ -34,15 +34,53 @@
 <body>
 <header class="top">
   <div class="title-row">
-    <h1>Kelime Duvarı</h1>
+    <h1>Kelime Kartları</h1>
     <span class="net" id="net" hidden>Çevrimdışı</span>
   </div>
-  <p class="sub" id="sub">Terim kartlı kilit ekranı duvar kâğıtları</p>
+  <p class="sub" id="sub">Kilit ekranı ve ana ekran için terim kartı widget'ı</p>
 </header>
 
 <main>
-  <!-- DUVAR KÂĞIDI -->
-  <section id="v-wall" class="view">
+  <!-- WIDGET -->
+  <section id="v-widget" class="view">
+    <div class="wg-stage">
+      <div class="wg-lock">
+        <div class="wg-date" id="wgDate"></div>
+        <div class="wg-time" id="wgTime"></div>
+        <div class="wg-rect"><b id="wgRA"></b><span id="wgRB"></span></div>
+        <div class="wg-label">Kilit ekranı</div>
+      </div>
+      <div class="wg-med" id="wgMed"><div class="wg-card"><span class="wg-chip" id="wgChip"></span><b id="wgEn"></b><i id="wgTr"></i><small id="wgDs"></small></div></div>
+      <div class="wg-label dark">Ana ekran</div>
+    </div>
+    <div class="row grow"><button class="alt" id="wgNext">Başka terim göster ›</button></div>
+
+    <div class="box">
+      <h3>Widget ayarları</h3>
+      <label>Kaç dakikada bir yeni terim gelsin?
+        <select id="wgSlot"><option value="15">15 dakika</option><option value="30">30 dakika</option><option value="60">1 saat</option><option value="180">3 saat</option></select>
+      </label>
+      <p class="muted small" id="wgCount"></p>
+      <button class="main big" id="wgCopy">Widget kodunu kopyala</button>
+      <button class="alt wg-share" id="wgShare">Dosya olarak paylaş</button>
+    </div>
+
+    <h2>Kurulum (bir kez)</h2>
+    <div class="box">
+      <ol class="steps">
+        <li>App Store'dan ücretsiz <b>Scriptable</b> uygulamasını indir.</li>
+        <li>Yukarıdaki <b>Widget kodunu kopyala</b>'ya dokun.</li>
+        <li>Scriptable'ı aç → sağ üstte <b>+</b> → boş sayfaya uzun bas → <b>Yapıştır</b>. Üstteki adı <b>Kelime Kartları</b> yap → <b>Bitti</b>.</li>
+        <li><b>Kilit ekranı:</b> kilit ekranına uzun bas → <b>Özelleştir</b> → <b>Kilit Ekranı</b> → saatin altındaki alana dokun → <b>Scriptable</b> → geniş (dikdörtgen) olanı ekle → eklediğin widget'a dokun → <b>Script</b>: Kelime Kartları.</li>
+        <li><b>Ana ekran:</b> boş yere uzun bas → sol üstte <b>+</b> → <b>Scriptable</b> → orta boy → <b>Widget Ekle</b> → widget'a uzun bas → <b>Widget'ı Düzenle</b> → <b>Script</b>: Kelime Kartları.</li>
+      </ol>
+      <p class="muted small">Duvar kâğıdın değişmez; terimler widget'ın içinde döner. Widget'ın <b>Parameter</b> kutusuna <b>ag</b> yazarsan yalnız ağ, <b>ybs</b> yazarsan yalnız YBS terimleri gelir. Terim ekler ya da gizlersen kodu yeniden kopyala ve Scriptable'daki eski kodun yerine yapıştır.</p>
+    </div>
+  </section>
+
+  <!-- DUVAR KÂĞIDI (isteğe bağlı) -->
+  <section id="v-wall" class="view" hidden>
+    <p class="muted small center">İsteğe bağlı: terimi duvar kâğıdına basmak istersen. <button class="linkish" id="toHelp">Otomatik değişim kurulumu</button></p>
     <div class="phone">
       <canvas id="pv" aria-label="Duvar kâğıdı önizlemesi"></canvas>
     </div>
@@ -123,7 +161,7 @@
 
   <!-- KURULUM -->
   <section id="v-help" class="view" hidden>
-    <h2>Kilit ekranı kendiliğinden değişsin</h2>
+    <h2>Duvar kâğıdı kendiliğinden değişsin</h2>
     <div class="box">
       <ol class="steps">
         <li><b>Duvar Kâğıdı</b> sekmesinde <b>20 tane üret</b> → açılan pencerede <b>“20 Görüntüyü Kaydet”</b>.</li>
@@ -155,9 +193,9 @@
 </main>
 
 <nav class="tabs" id="tabs" aria-label="Bölümler">
-  <button data-v="wall" aria-current="page"><span class="ti">🖼️</span>Duvar Kâğıdı</button>
+  <button data-v="widget" aria-current="page"><span class="ti">🃏</span>Widget</button>
   <button data-v="terms"><span class="ti">📚</span>Terimler</button>
-  <button data-v="help"><span class="ti">⚙️</span>Kurulum</button>
+  <button data-v="wall"><span class="ti">🖼️</span>Duvar Kâğıdı</button>
 </nav>
 
 <!-- Paylaşım desteklenmezse resimler burada gösterilir: uzun bas → Fotoğraflara Ekle -->
@@ -171,6 +209,7 @@
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" hidden>Yenile</button></div>
 
 <script src="data/terms.js"></script>
+<script src="data/widget.js"></script>
 <script src="db.js"></script>
 <script src="scenes.js"></script>
 <script src="app.js"></script>
