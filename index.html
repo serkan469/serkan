@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kelime Macerası</title>
+
+<!-- PWA: manifest ve renkler -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5cbeff">
+
+<!-- iPhone: ana ekrandan tam ekran açılma -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kelimeler">
+<meta name="format-detection" content="telephone=no">
+
+<!-- iPhone: ana ekran simgesi -->
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+
+<!-- iPhone: açılış ekranları (cihaz boyutuna göre) -->
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-750x1334.png">
+
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="title-row">
+    <h1>Kelime Macerası</h1>
+    <span class="net" id="net" hidden>Çevrimdışı</span>
+  </div>
+  <p class="sub" id="sub"></p>
+  <div class="seg" id="cats" role="radiogroup" aria-label="Kategori">
+    <button data-c="" aria-pressed="true">Hepsi</button>
+    <button data-c="AĞ">Ağ</button>
+    <button data-c="YBS">YBS</button>
+    <button data-c="BEN">Benim</button>
+  </div>
+</header>
+
+<main>
+  <!-- KARTLAR -->
+  <section id="v-cards" class="view">
+    <label class="switch"><input type="checkbox" id="onlyLearn"> Sadece öğreneceklerim</label>
+    <div class="card hid" id="fc" role="button" tabindex="0" aria-label="Kartı çevir">
+      <span class="chip" id="chip"></span>
+      <button class="star" id="star" aria-label="Favorilere ekle">☆</button>
+      <span class="n" id="n"></span>
+      <div class="en" id="en"></div>
+      <div class="tr" id="tr"></div>
+      <div class="ds" id="ds"></div>
+      <div class="hint">Anlamı görmek için karta dokun</div>
+    </div>
+    <div class="row grow">
+      <button class="bad" id="again">Tekrar et</button>
+      <button class="good" id="know">Biliyorum</button>
+    </div>
+    <div class="row">
+      <button class="alt" id="prev">‹ Önceki</button>
+      <button class="alt" id="next">Sonraki ›</button>
+      <button class="alt" id="rnd">Karıştır</button>
+    </div>
+    <p class="empty" id="cardsEmpty" hidden>Bu filtrede terim yok.</p>
+  </section>
+
+  <!-- TEST -->
+  <section id="v-quiz" class="view" hidden>
+    <div class="stats" id="qstats"></div>
+    <div class="card small">
+      <span class="chip" id="qchip"></span>
+      <div class="en" id="qen"></div>
+      <div class="hint">Türkçe anlamı hangisi?</div>
+    </div>
+    <div id="opts"></div>
+    <button class="main" id="qnext" hidden>Sonraki soru ›</button>
+  </section>
+
+  <!-- LİSTE -->
+  <section id="v-list" class="view" hidden>
+    <input type="search" id="q" placeholder="Ara: router, ERP, ağ geçidi…" aria-label="Terim ara" autocomplete="off">
+    <div class="seg small" id="lf">
+      <button data-f="" aria-pressed="true">Tümü</button>
+      <button data-f="learn">Öğrenilecek</button>
+      <button data-f="known">Bildiklerim</button>
+      <button data-f="fav">Favoriler</button>
+    </div>
+    <p class="count" id="lcount"></p>
+    <div id="items"></div>
+  </section>
+
+  <!-- EKLE -->
+  <section id="v-add" class="view" hidden>
+    <h2>Kendi terimini ekle</h2>
+    <form id="addForm" class="box" autocomplete="off">
+      <label>İngilizce<input id="fEn" required maxlength="80" placeholder="örn. Bandwidth"></label>
+      <label>Türkçe anlamı<input id="fTr" required maxlength="80" placeholder="örn. Bant genişliği"></label>
+      <label>Açıklama (isteğe bağlı)<textarea id="fDs" maxlength="200" rows="3" placeholder="Kısa bir açıklama"></textarea></label>
+      <label>Kategori
+        <select id="fCat"><option value="BEN">Benim</option><option value="AĞ">Ağ</option><option value="YBS">YBS</option></select>
+      </label>
+      <button class="main" type="submit">Kaydet</button>
+      <p class="ok" id="addMsg" role="status"></p>
+    </form>
+
+    <h2>Yedek</h2>
+    <div class="box">
+      <p class="muted">İlerlemen ve eklediğin terimler bu iPhone'da saklanır. Yine de ara sıra yedek almak iyi olur.</p>
+      <div class="row">
+        <button class="alt" id="exportBtn">Yedeği kopyala</button>
+        <button class="alt" id="importBtn">Yedeği geri yükle</button>
+      </div>
+      <textarea id="backup" rows="4" placeholder="Yedek metni burada görünür ya da buraya yapıştırırsın" hidden></textarea>
+      <button class="main" id="importGo" hidden>Bu yedeği yükle</button>
+      <p class="ok" id="bkMsg" role="status"></p>
+      <button class="danger" id="resetBtn">İlerlemeyi sıfırla</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Bölümler">
+  <button data-v="cards" aria-current="page"><span class="ti">🃏</span>Kartlar</button>
+  <button data-v="quiz"><span class="ti">✏️</span>Test</button>
+  <button data-v="list"><span class="ti">📚</span>Liste</button>
+  <button data-v="add"><span class="ti">➕</span>Ekle</button>
+</nav>
+
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" hidden>Yenile</button></div>
+
+<script src="data/terms.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
